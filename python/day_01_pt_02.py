@@ -13,17 +13,14 @@ def get_rotations(input_path: Path) -> list[str]:
 def rotate(curr_state: State, rotation: str) -> State:
     curr_pos, zero_crosses = curr_state
     rot_val = int(rotation[1:]) * (-1 if rotation[0] == "L" else 1)
-    tmp = curr_pos + rot_val
-    new_pos = tmp % 100
-    quot = (tmp - new_pos) // 100
+    quot, new_pos = divmod(curr_pos + rot_val, 100)
     zero_crosses += abs(quot if rot_val >= 0 else quot + int(curr_pos == 0) - int(new_pos == 0))
     return new_pos, zero_crosses
 
 
 def get_password(input_path: Path, initial_state: State = (50, 0)) -> int:
     rotations = get_rotations(input_path)
-    _, password = reduce(rotate, rotations, initial_state)
-    return password
+    return reduce(rotate, rotations, initial_state)[1]
 
 
 if __name__ == "__main__":
