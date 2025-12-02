@@ -1,5 +1,4 @@
 from itertools import accumulate
-from operator import add, sub
 from pathlib import Path
 from sys import argv
 
@@ -10,18 +9,13 @@ def get_rotations(input_path: Path) -> list[str]:
 
 
 def rotate(curr_pos: int, rotation: str) -> int:
-    op = sub if rotation[0] == "L" else add
-    rot_val = int(rotation[1:])
-    return op(curr_pos, rot_val) % 100
+    rot_val = int(rotation[1:]) * (-1 if rotation[0] == "L" else 1)
+    return (curr_pos + rot_val) % 100
 
 
-def get_positions(rotations: list[str], initial_pos: int = 50) -> list[int]:
-    return list(accumulate(rotations, rotate, initial=initial_pos))
-
-
-def get_password(input_path: Path) -> int:
+def get_password(input_path: Path, initial_pos: int = 50) -> int:
     rotations = get_rotations(input_path)
-    positions = get_positions(rotations)
+    positions = accumulate(rotations, rotate, initial=initial_pos)
     return sum(p == 0 for p in positions)
 
 
