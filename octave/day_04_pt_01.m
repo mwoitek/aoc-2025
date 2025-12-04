@@ -6,9 +6,9 @@ function accessible = accessible_rolls (diagram, max_neighbors = 4)
   diagram_dim = rows (diagram) - 2;
   for i = 1:diagram_dim
     for j = 1:diagram_dim
+      if (diagram(i+1,j+1) == 0) continue; endif
       neighborhood = diagram(i:i+2,j:j+2);
-      if (neighborhood(2,2) == 0) continue; endif
-      if (sum (neighborhood(:)) - 1 < max_neighbors) accessible++; endif
+      if (sum (neighborhood(:)) <= max_neighbors) accessible++; endif
     endfor
   endfor
 endfunction
