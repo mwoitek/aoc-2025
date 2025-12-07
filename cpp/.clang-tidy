@@ -1,0 +1,25 @@
+---
+Checks: >
+  *,
+  -abseil-*,
+  -altera-*,
+  -android-*,
+  -boost-*,
+  -bugprone-easily-swappable-parameters,
+  -concurrency-*,
+  -google-objc-*,
+  -google-readability-todo,
+  -llvmlibc-*,
+  -objc-*,
+  -openmp-*,
+  -readability-braces-around-statements,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+WarningsAsErrors: "*"
+FormatStyle: file
+HeaderFilterRegex: ".*"
+HeaderFileExtensions: [h, hpp]
+ImplementationFileExtensions: [cpp]
+---
+

@@ -1,0 +1,34 @@
+Completion:
+  ArgumentLists: None
+
+Diagnostics:
+  ClangTidy:
+    FastCheckFilter: Loose
+
+Hover:
+  ShowAKA: true
+
+InlayHints:
+  BlockEnd: true
+
+CompileFlags:
+  Add:
+    - -std=c++17
+    - -Wall
+    - -Wextra
+    - -Werror
+    - -Wpedantic
+
+---
+If:
+  PathMatch: .*\.cpp
+CompileFlags:
+  Add: -xc++
+
+---
+If:
+  PathMatch:
+    - .*\.h
+    - .*\.hpp
+CompileFlags:
+  Add: -xc++-header
