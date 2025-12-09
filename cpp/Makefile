@@ -1,7 +1,7 @@
 CXX = clang++
 CXXFLAGS = -xc++ -std=c++17 -Wall -Wextra -Werror -Wpedantic -O2
 
-SRC ?= day_07_pt_01.cpp
+SRC ?= day_07_pt_02.cpp
 INPUT ?= ../data/day_07.txt
 OUT = solution
 

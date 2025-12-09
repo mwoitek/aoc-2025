@@ -12,6 +12,7 @@ Checks: >
   -google-objc-*,
   -google-readability-todo,
   -llvmlibc-*,
+  -misc-no-recursion,
   -misc-use-internal-linkage,
   -modernize-use-trailing-return-type,
   -objc-*,
