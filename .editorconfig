@@ -12,6 +12,6 @@ indent_size = 4
 binary_next_line = true
 switch_case_indent = true
 
-[Makefile]
+[{*.go,Makefile}]
 indent_style = tab
 indent_size = 8
