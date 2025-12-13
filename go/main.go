@@ -37,6 +37,22 @@ func getLargestCircuits(points []*Point, numConnections, numCircuits int) ([]int
 	return sizes[:numCircuits], nil
 }
 
+func connectSingleCircuit(points []*Point) *DistPair {
+	numPoints := len(points)
+	circuits := disjointsets.NewDisjointSets(numPoints)
+	dists := ComputeAllDistances(points)
+	var dist *DistPair
+	i := 0
+	for circuits.MaxSize() < numPoints {
+		dist = dists[i]
+		label1 := dist.p1.label
+		label2 := dist.p2.label
+		circuits.Union(label1, label2)
+		i++
+	}
+	return dist
+}
+
 func main() {
 	inputPath := os.Args[1]
 	numConnections, _ := strconv.Atoi(os.Args[2])
@@ -56,5 +72,8 @@ func main() {
 	fmt.Printf("Part 1: %d\n", ans)
 
 	// Solution to part 2
-	// TODO
+	pair := connectSingleCircuit(points)
+	x1 := pair.p1.x
+	x2 := pair.p2.x
+	fmt.Printf("Part 2: %d\n", x1*x2)
 }
