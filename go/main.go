@@ -3,19 +3,19 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 
 	"day8/disjointsets"
 )
 
-func connect(points []*Point, numConnections int) (*disjointsets.DisjointSets, error) {
-	numPoints := len(points)
-	circuits := disjointsets.NewDisjointSets(numPoints)
-	dists := ComputeAllDistances(points)
+func connect(dists []*DistPair, numConnections int) (*disjointsets.DisjointSets, error) {
 	if len(dists) < numConnections {
-		return circuits, errors.New("number of connections is too high")
+		return disjointsets.NewDisjointSets(0), errors.New("number of connections is too high")
 	}
+	numPoints := int((1.0 + math.Sqrt(1.0+8.0*float64(len(dists)))) / 2.0)
+	circuits := disjointsets.NewDisjointSets(numPoints)
 	for i := range numConnections {
 		dist := dists[i]
 		label1 := dist.p1.label
@@ -25,8 +25,8 @@ func connect(points []*Point, numConnections int) (*disjointsets.DisjointSets, e
 	return circuits, nil
 }
 
-func getLargestCircuits(points []*Point, numConnections, numCircuits int) ([]int, error) {
-	circuits, err := connect(points, numConnections)
+func getLargestCircuits(dists []*DistPair, numConnections, numCircuits int) ([]int, error) {
+	circuits, err := connect(dists, numConnections)
 	if err != nil {
 		return make([]int, 0), err
 	}
@@ -37,10 +37,9 @@ func getLargestCircuits(points []*Point, numConnections, numCircuits int) ([]int
 	return sizes[:numCircuits], nil
 }
 
-func connectSingleCircuit(points []*Point) *DistPair {
-	numPoints := len(points)
+func connectSingleCircuit(dists []*DistPair) *DistPair {
+	numPoints := int((1.0 + math.Sqrt(1.0+8.0*float64(len(dists)))) / 2.0)
 	circuits := disjointsets.NewDisjointSets(numPoints)
-	dists := ComputeAllDistances(points)
 	var dist *DistPair
 	i := 0
 	for circuits.MaxSize() < numPoints {
@@ -57,23 +56,26 @@ func main() {
 	inputPath := os.Args[1]
 	numConnections, _ := strconv.Atoi(os.Args[2])
 	numCircuits, _ := strconv.Atoi(os.Args[3])
+
 	points := GetPoints(&inputPath)
+	dists := ComputeAllDistances(points)
 
 	// Solution to part 1
-	sizes, err := getLargestCircuits(points, numConnections, numCircuits)
+	sizes, err := getLargestCircuits(dists, numConnections, numCircuits)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
-	ans := 1
+	ans1 := 1
 	for _, size := range sizes {
-		ans *= size
+		ans1 *= size
 	}
-	fmt.Printf("Part 1: %d\n", ans)
+	fmt.Printf("Part 1: %d\n", ans1)
 
 	// Solution to part 2
-	pair := connectSingleCircuit(points)
+	pair := connectSingleCircuit(dists)
 	x1 := pair.p1.x
 	x2 := pair.p2.x
-	fmt.Printf("Part 2: %d\n", x1*x2)
+	ans2 := x1 * x2
+	fmt.Printf("Part 2: %d\n", ans2)
 }
