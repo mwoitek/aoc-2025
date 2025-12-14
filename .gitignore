@@ -1,4 +1,5 @@
 cpp/.cppcheck-build
 cpp/solution
+d/day9*
 data/
 go/day8
