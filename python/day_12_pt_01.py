@@ -1,96 +1,28 @@
+"""
+NOTE: In general, this kind of problem is very hard. However, in this case the
+input makes the puzzle trivial. There are only two possibilities:
+- The area that would be occupied by all the shapes is greater than the grid
+  area. In other words, there isn't enough room for all the shapes, and the
+  problem is UNSOLVABLE.
+- The other case corresponds to the situation where there is clearly more than
+  enough room for all the shapes. Every shape fits inside a 3x3 cell. It's easy
+  to count the number of non-overlapping cells with these dimensions: this
+  count is given by the grid area divided by 9. If this quantity is greater
+  than or equal to the number of shapes we must place on the grid, then there
+  is a TRIVIAL SOLUTION: we can simply put each shape in a separate cell. We
+  don't have to worry about making the shapes fit together.
+Therefore, to solve this puzzle, all we need to do is determine how many
+problems correspond to the second possibility.
+"""
+
+from itertools import dropwhile
 from pathlib import Path
-from typing import cast
+from sys import argv
 
 import numpy as np
-from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 
-NDArrayBool = NDArray[np.bool_]
 NDArrayInt = NDArray[np.int_]
-
-
-class Shape:
-    def __init__(self, matrix: NDArrayBool, label: int, area: int) -> None:
-        self.matrix = matrix
-        self.label = label
-        self.area = area
-        self.position: NDArrayInt | None = None
-
-    def __repr__(self) -> str:
-        return np.array2string(self.matrix.astype(np.int_))
-
-    def set_position(self, position: NDArrayInt) -> None:
-        self.position = position
-
-    def clear_position(self) -> None:
-        self.position = None
-
-
-class ShapeVariations:
-    def __init__(self, lines: list[str]) -> None:
-        self._label = int(lines[0][:-1]) + 1
-        self._matrix = self._build_matrix(lines)
-        self._area = self._compute_area()
-
-    def _build_matrix(self, lines: list[str]) -> NDArrayBool:
-        return np.vstack(
-            [np.fromiter((c == "#" for c in line), dtype=np.bool_) for line in lines[1:]]
-        )
-
-    def _compute_area(self) -> int:
-        return int(np.sum(self._matrix))
-
-    def get_shapes(self) -> list[Shape]:
-        variations = [
-            self._matrix,
-            np.fliplr(self._matrix),
-            np.flipud(self._matrix),
-            np.rot90(self._matrix, k=1),
-            np.rot90(self._matrix, k=2),
-            np.rot90(self._matrix, k=3),
-        ]
-        unique_variations = []
-        for matrix in variations:
-            if all(not np.array_equal(matrix, m) for m in unique_variations):
-                unique_variations.append(matrix)
-        unique_variations = sorted(unique_variations, key=lambda m: m[0, 0], reverse=True)
-        return [Shape(m, self._label, self._area) for m in unique_variations]
-
-
-class Grid:
-    def __init__(self, rows: int, cols: int, window_size: int) -> None:
-        self.matrix = np.zeros((rows, cols), dtype=np.int_)
-        self._windows = sliding_window_view(self.matrix, (window_size, window_size), writeable=True)
-        self._shapes: list[Shape] = []
-
-    def _available_positions_for_shape(self, shape: Shape) -> NDArrayInt | None:
-        idxs = np.argwhere(np.all(self._windows[:, :, shape.matrix] == 0, axis=-1))
-        return idxs if len(idxs) > 0 else None
-
-    def find_available_positions(self, shapes: list[Shape]) -> list[NDArrayInt | None] | None:
-        positions = [self._available_positions_for_shape(shape) for shape in shapes]
-        return positions if any(position is not None for position in positions) else None
-
-    def place_shape(self, shape: Shape, position: NDArrayInt) -> None:
-        shape.set_position(position)
-        self._shapes.append(shape)
-        window = self._windows[position[0], position[1], :, :]
-        window[shape.matrix] = shape.label
-
-    def remove_shape(self, index: int = -1) -> Shape:
-        shape = self._shapes.pop(index)
-        position = cast("NDArrayInt", shape.position)
-        shape.clear_position()
-        window = self._windows[position[0], position[1], :, :]
-        window[shape.matrix] = 0
-        return shape
-
-
-class Problem:
-    def __init__(self, grid: Grid, shapes: list[list[Shape]], goal: list[int]) -> None:
-        self.grid = grid
-        self.shapes = shapes
-        self.goal = goal
 
 
 class InputProcessor:
@@ -104,46 +36,75 @@ class InputProcessor:
             return [line.strip() for line in file]
 
     def _find_last_blank(self) -> int:
-        i = len(self.lines) - 1
-        while self.lines[i] != "":
-            i -= 1
-        return i
+        idx, _ = next(dropwhile(lambda x: len(x[1]) > 0, enumerate(reversed(self.lines))))
+        return len(self.lines) - idx - 1
 
-    def get_shapes(self) -> list[list[Shape]]:
-        shapes: list[list[Shape]] = []
+    def _get_shape_array(self, i: int, j: int) -> NDArrayInt:
+        return np.vstack(
+            [np.fromiter((c == "#" for c in line), dtype=np.int_) for line in self.lines[i:j]]
+        )
+
+    def get_shapes(self) -> NDArrayInt:
+        shapes = []
         i = 0
-        while i < self.last_blank:
+        while i <= self.last_blank:
             j = self.lines.index("", i)
-            collection = ShapeVariations(self.lines[i:j])
-            shapes.append(collection.get_shapes())
+            shape = self._get_shape_array(i + 1, j)
+            shapes.append(shape)
             i = j + 1
-        return shapes
+        return np.array(shapes)
 
-    def get_grid_sizes(self) -> list[tuple[int, int]]:
-        grid_sizes: list[tuple[int, int]] = []
+    def get_grid_sizes(self) -> NDArrayInt:
+        grid_sizes = []
         for line in self.lines[self.last_blank + 1 :]:
             i = line.index(":")
-            grid_size = tuple(int(n) for n in line[:i].split("x"))
-            grid_sizes.append(grid_size)  # pyright: ignore[reportArgumentType]
-        return grid_sizes
+            grid_size = [int(n) for n in line[:i].split("x")]
+            grid_sizes.append(grid_size)
+        return np.array(grid_sizes)
 
-    def get_goals(self) -> list[list[int]]:
-        goals: list[list[int]] = []
+    def get_goals(self) -> NDArrayInt:
+        goals = []
         for line in self.lines[self.last_blank + 1 :]:
             i = line.index(" ")
             goal = [int(n) for n in line[i + 1 :].split(" ")]
             goals.append(goal)
-        return goals
+        return np.array(goals)
 
 
-input_path = "~/repos/advent_of_code_2025/data/day_12_example.txt"
-input_proc = InputProcessor(input_path)
-shapes = input_proc.get_shapes()
-grid_sizes = input_proc.get_grid_sizes()
-goals = input_proc.get_goals()
+def get_unsolvable_problems(
+    shapes: NDArrayInt,
+    grid_sizes: NDArrayInt,
+    goals: NDArrayInt,
+) -> NDArrayInt:
+    shape_areas = np.sum(shapes, axis=(-2, -1))
+    needed_area = np.sum(shape_areas * goals, axis=-1)
+    available_area = np.prod(grid_sizes, axis=-1)
+    return np.squeeze(np.argwhere(available_area < needed_area))
 
-# rows = 12
-# cols = 5
-# window_size = 3
-# grid = Grid(rows, cols, window_size)
-# grid.matrix
+
+def get_trivially_solvable_problems(
+    shapes: NDArrayInt,
+    grid_sizes: NDArrayInt,
+    goals: NDArrayInt,
+) -> NDArrayInt:
+    cell_area = np.prod(shapes.shape[1:])
+    num_shapes = np.sum(goals, axis=-1)
+    available_area = np.prod(grid_sizes, axis=-1)
+    return np.squeeze(np.argwhere(available_area >= cell_area * num_shapes))
+
+
+if __name__ == "__main__":
+    input_path = argv[1]
+    input_proc = InputProcessor(input_path)
+
+    shapes = input_proc.get_shapes()
+    grid_sizes = input_proc.get_grid_sizes()
+    goals = input_proc.get_goals()
+
+    idxs_unsolvable = get_unsolvable_problems(shapes, grid_sizes, goals)
+    idxs_solvable = get_trivially_solvable_problems(shapes, grid_sizes, goals)
+
+    assert len(idxs_unsolvable) + len(idxs_solvable) == goals.shape[0]
+    assert len(np.intersect1d(idxs_unsolvable, idxs_solvable)) == 0
+
+    print(f"Solvable problems: {len(idxs_solvable)}")
